@@ -18,7 +18,8 @@ Em **Project Settings → Environment Variables**, configure para **Production**
 
 | Variável | Descrição |
 |---|---|
-| `DATABASE_URL` | String de conexão PostgreSQL de produção |
+| `DATABASE_URL` | Conexão pooled do Neon para a aplicação |
+| `DIRECT_URL` | Conexão direta do Neon para comandos Prisma |
 | `AUTH_SECRET` | Segredo aleatório forte com 32+ caracteres |
 | `SEED_ADMIN_EMAIL` | E-mail privado para a conta inicial do administrador |
 | `SEED_ADMIN_PASSWORD` | Senha privada com pelo menos 16 caracteres |
@@ -37,7 +38,8 @@ Não compartilhe valores dessas variáveis no GitHub ou em mensagens. Cadastre-a
 
 ```powershell
 $env:NODE_ENV = "production"
-$env:DATABASE_URL = "URL_DO_NEON"
+$env:DATABASE_URL = "CONEXAO_POOLED_DO_NEON"
+$env:DIRECT_URL = "CONEXAO_DIRETA_DO_NEON"
 $env:SEED_ADMIN_EMAIL = "SEU_EMAIL_ADMIN"
 $env:SEED_ADMIN_PASSWORD = "SENHA_FORTE_COM_16_CARACTERES_OU_MAIS"
 npx prisma db push

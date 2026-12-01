@@ -19,7 +19,8 @@ Plataforma comercial completa desenvolvida em **Next.js (App Router)**, **React*
 
 ## Variáveis de Ambiente Necessárias (`.env`)
 Veja [`.env.example`](.env.example):
-- `DATABASE_URL`: String de conexão PostgreSQL (Vercel Postgres / Neon / Supabase).
+- `DATABASE_URL`: String de conexão PostgreSQL para a aplicação; no Neon, prefira a conexão pooled.
+- `DIRECT_URL`: String de conexão PostgreSQL direta para operações Prisma (`db push`/migrações); no Neon, use a conexão direta, sem pooler.
 - `AUTH_SECRET`: Segredo forte (mínimo 32 caracteres) para assinatura JWT dos cookies `HttpOnly`.
 - `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD`: credenciais privadas do administrador no seed de produção; a senha deve ter pelo menos 16 caracteres.
 - `NEXT_PUBLIC_APP_URL`: URL pública da loja em produção.

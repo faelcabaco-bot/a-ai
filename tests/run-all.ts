@@ -77,6 +77,7 @@ async function main() {
     await runCmd("npx.cmd", ["prisma", "db", "push", "--skip-generate"], {
       ...process.env,
       DATABASE_URL: DB_URL,
+      DIRECT_URL: DB_URL,
     });
     await seedDatabase(prisma);
     await prisma.$disconnect();
