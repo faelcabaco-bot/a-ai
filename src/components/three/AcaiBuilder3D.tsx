@@ -9,6 +9,7 @@ import type {
   CustomBuildItemEntry,
   IngredientDTO,
 } from "@/types/store";
+import { getStableIngredientPosition } from "@/lib/ingredient-layout";
 import {
   AcaiBaseLayerMesh,
   AnimatedDropGroup,
@@ -28,22 +29,6 @@ interface AcaiBuilder3DProps {
   drawingDataUrl: string | null;
   cameraPreset: "default" | "front" | "top" | "side";
   onDropIngredientId?: (ingredientId: string) => void;
-}
-
-function deterministicSpot(
-  index: number,
-  total: number,
-  radius: number,
-  yBase: number
-): [number, number, number] {
-  const angle = index * 2.3999632; // ângulo áureo para distribuição natural
-  const distFactor = Math.sqrt((index + 0.6) / Math.max(1, total)) * 0.76;
-  const r = radius * distFactor;
-  return [
-    Math.cos(angle) * r,
-    yBase + (index % 3) * 0.032,
-    Math.sin(angle) * r,
-  ];
 }
 
 function InteractiveCupScene({
@@ -73,19 +58,32 @@ function InteractiveCupScene({
       key: string;
       ing: IngredientDTO;
       layerOffset: number;
+      ingredientIndex: number;
+      pieceIndex: number;
     }> = [];
+
+    const visibleIngredients = ingredientsCatalog.filter(
+      (ingredient) =>
+        ingredient.category === "FRUIT" || ingredient.category === "TOPPING"
+    );
 
     for (const entry of selectedItems) {
       if (entry.category === "SAUCE") continue;
       const ing = ingredientById.get(entry.ingredientId);
       if (!ing) continue;
+      const ingredientIndex = visibleIngredients.findIndex(
+        (ingredient) => ingredient.id === entry.ingredientId
+      );
+      if (ingredientIndex < 0) continue;
       const piecesPerUnit = entry.category === "FRUIT" ? 3 : 4;
       const count = entry.quantity * piecesPerUnit;
       for (let i = 0; i < count; i++) {
         list.push({
           key: `${entry.ingredientId}-${i}`,
           ing,
-          layerOffset: entry.category === "TOPPING" ? 0.09 : 0.02,
+          layerOffset: ing.modelType === "strawberry" ? 0.04 : 0.13,
+          ingredientIndex,
+          pieceIndex: i,
         });
       }
     }
@@ -134,10 +132,10 @@ function InteractiveCupScene({
           accentColorHex={baseIngredient.accentColorHex}
         />
 
-        {fruitAndToppingPieces.map((piece, idx) => {
-          const spot = deterministicSpot(
-            idx,
-            fruitAndToppingPieces.length,
+        {fruitAndToppingPieces.map((piece) => {
+          const spot = getStableIngredientPosition(
+            piece.ingredientIndex,
+            piece.pieceIndex,
             radiusTop * 0.78,
             topY + piece.layerOffset
           );
@@ -146,11 +144,11 @@ function InteractiveCupScene({
               key={piece.key}
               targetPosition={spot}
               targetRotation={[
-                (idx % 4) * 0.2,
-                idx * 0.7,
-                (idx % 3) * 0.15,
+                (piece.pieceIndex % 4) * 0.2,
+                piece.ingredientIndex * 0.7 + piece.pieceIndex * 0.35,
+                (piece.pieceIndex % 3) * 0.15,
               ]}
-              delay={(idx % 4) * 0.05}
+              delay={(piece.pieceIndex % 4) * 0.05}
             >
               <IngredientPiece3D
                 modelType={piece.ing.modelType}
@@ -247,6 +245,12 @@ export function AcaiBuilder3D(props: AcaiBuilder3DProps) {
           ? "border-yellow-400 bg-purple-900/50 shadow-[0_0_35px_rgba(250,204,21,0.35)]"
           : "border-purple-500/30 bg-gradient-to-b from-[#2A0E4F] via-[#1C0836] to-[#120522]"
       }`}
+      style={{
+        backgroundImage:
+          "linear-gradient(180deg, rgba(42,14,79,.34), rgba(18,5,34,.5)), url('/images/builder/acai-fruit-splash.svg')",
+        backgroundPosition: "center, center",
+        backgroundSize: "cover, cover",
+      }}
     >
       <Canvas
         shadows

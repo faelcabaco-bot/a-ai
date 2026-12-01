@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 
@@ -21,6 +21,50 @@ export interface CupDimensions {
   height: number;
   radiusTop: number;
   radiusBottom: number;
+}
+
+function createAcaiMarbleTexture(
+  colorHex: string,
+  accentColorHex: string
+): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+
+  const gradient = context.createRadialGradient(170, 150, 25, 260, 260, 380);
+  gradient.addColorStop(0, accentColorHex);
+  gradient.addColorStop(0.5, colorHex);
+  gradient.addColorStop(1, "#26103F");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  for (let i = 0; i < 24; i++) {
+    const x = (i * 137) % canvas.width;
+    const y = (i * 89) % canvas.height;
+    context.beginPath();
+    context.moveTo(x - 100, y - 45);
+    context.bezierCurveTo(
+      x - 30,
+      y + 80,
+      x + 70,
+      y - 95,
+      x + 145,
+      y + 30
+    );
+    context.strokeStyle = i % 3 === 0 ? "#FFFFFF" : accentColorHex;
+    context.globalAlpha = i % 3 === 0 ? 0.1 : 0.2;
+    context.lineWidth = 3 + (i % 5) * 2;
+    context.stroke();
+  }
+  context.globalAlpha = 1;
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
 /**
@@ -149,6 +193,34 @@ export function AcaiBaseLayerMesh({
   const bottomY = -height / 2 + 0.04;
   const centerY = bottomY + fillHeight / 2;
   const topY = bottomY + fillHeight;
+  const surfaceRadius = currentTopRadius * 0.9;
+  const surfaceTexture = useMemo(
+    () => createAcaiMarbleTexture(colorHex, accentColorHex),
+    [colorHex, accentColorHex]
+  );
+  const swirlCurve = useMemo(() => {
+    const points: THREE.Vector3[] = [];
+    for (let i = 0; i <= 56; i++) {
+      const progress = i / 56;
+      const radiusFactor = 0.05 + progress * 0.84;
+      const angle = progress * Math.PI * 4.5;
+      const domeY =
+        topY +
+        0.035 +
+        0.13 * Math.sqrt(1 - radiusFactor * radiusFactor) +
+        0.01;
+      points.push(
+        new THREE.Vector3(
+          Math.cos(angle) * surfaceRadius * radiusFactor,
+          domeY,
+          Math.sin(angle) * surfaceRadius * radiusFactor
+        )
+      );
+    }
+    return new THREE.CatmullRomCurve3(points);
+  }, [surfaceRadius, topY]);
+
+  useEffect(() => () => surfaceTexture?.dispose(), [surfaceTexture]);
 
   return (
     <group visible={fillRatio > 0.01}>
@@ -162,10 +234,14 @@ export function AcaiBaseLayerMesh({
             40,
           ]}
         />
-        <meshStandardMaterial
-          color={colorHex}
-          roughness={0.42}
-          metalness={0.04}
+        <meshPhysicalMaterial
+          map={surfaceTexture ?? undefined}
+          bumpMap={surfaceTexture ?? undefined}
+          bumpScale={0.018}
+          color={surfaceTexture ? "#FFFFFF" : colorHex}
+          roughness={0.3}
+          metalness={0.01}
+          clearcoat={0.22}
         />
       </mesh>
 
@@ -186,22 +262,19 @@ export function AcaiBaseLayerMesh({
 
       {/* Superfície superior cremosa + swirl */}
       <mesh position={[0, topY, 0]} receiveShadow>
-        <cylinderGeometry
-          args={[currentTopRadius * 0.91, currentTopRadius * 0.94, 0.06, 36]}
-        />
-        <meshStandardMaterial color={colorHex} roughness={0.35} />
+        <cylinderGeometry args={[surfaceRadius * 0.98, surfaceRadius, 0.06, 40]} />
+        <meshPhysicalMaterial color={colorHex} roughness={0.3} clearcoat={0.2} />
       </mesh>
-      <mesh position={[0, topY + 0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[currentTopRadius * 0.46, 0.075, 16, 36]} />
-        <meshStandardMaterial color={colorHex} roughness={0.34} />
+      <mesh
+        position={[0, topY + 0.035, 0]}
+        scale={[surfaceRadius, 0.13, surfaceRadius]}
+      >
+        <sphereGeometry args={[1, 40, 24, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        <meshPhysicalMaterial color={colorHex} roughness={0.28} clearcoat={0.24} />
       </mesh>
-      <mesh position={[0, topY + 0.11, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[currentTopRadius * 0.22, 0.065, 14, 28]} />
-        <meshStandardMaterial color={accentColorHex} roughness={0.32} />
-      </mesh>
-      <mesh position={[0, topY + 0.17, 0]}>
-        <coneGeometry args={[currentTopRadius * 0.17, 0.18, 20]} />
-        <meshStandardMaterial color={colorHex} roughness={0.32} />
+      <mesh>
+        <tubeGeometry args={[swirlCurve, 72, 0.022, 8, false]} />
+        <meshStandardMaterial color={accentColorHex} roughness={0.3} />
       </mesh>
     </group>
   );
@@ -223,6 +296,27 @@ export function AnimatedDropGroup({
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const progressRef = useRef(-delay);
+  const previousTargetRef = useRef<[number, number, number] | null>(null);
+
+  useLayoutEffect(() => {
+    const previous = previousTargetRef.current;
+    if (
+      previous &&
+      previous[0] === targetPosition[0] &&
+      previous[1] === targetPosition[1] &&
+      previous[2] === targetPosition[2]
+    ) {
+      return;
+    }
+
+    previousTargetRef.current = [...targetPosition];
+    progressRef.current = -delay;
+    groupRef.current?.position.set(
+      targetPosition[0],
+      targetPosition[1] + 1.45,
+      targetPosition[2]
+    );
+  }, [targetPosition[0], targetPosition[1], targetPosition[2], delay]);
 
   useFrame((_, delta) => {
     if (!groupRef.current) return;
@@ -249,7 +343,6 @@ export function AnimatedDropGroup({
   return (
     <group
       ref={groupRef}
-      position={[targetPosition[0], targetPosition[1] + 1.45, targetPosition[2]]}
       rotation={targetRotation}
     >
       {children}
@@ -314,6 +407,23 @@ export function IngredientPiece3D({
             <cylinderGeometry args={[0.055, 0.055, 0.008, 14]} />
             <meshStandardMaterial color={accentColorHex} roughness={0.4} />
           </mesh>
+          {Array.from({ length: 10 }, (_, index) => {
+            const angle = (index / 10) * Math.PI * 2;
+            return (
+              <mesh
+                key={index}
+                position={[
+                  Math.cos(angle) * 0.078,
+                  0.034,
+                  Math.sin(angle) * 0.078,
+                ]}
+                scale={[1, 0.35, 1]}
+              >
+                <sphereGeometry args={[0.01, 8, 6]} />
+                <meshStandardMaterial color="#26321D" roughness={0.52} />
+              </mesh>
+            );
+          })}
         </group>
       );
 
@@ -436,7 +546,7 @@ export function SauceDrizzleMesh({
     <group visible={progress > 0.02}>
       {/* Espiral de calda no topo */}
       <mesh
-        position={[0, topY + 0.07, 0]}
+        position={[0, topY + 0.16, 0]}
         rotation={[Math.PI / 2, 0, 0]}
         scale={[scale, scale, 1]}
       >
@@ -450,7 +560,7 @@ export function SauceDrizzleMesh({
       </mesh>
       {modelType !== "drizzle-spread" && (
         <mesh
-          position={[0, topY + 0.11, 0]}
+          position={[0, topY + 0.18, 0]}
           rotation={[Math.PI / 2, 0, 0]}
           scale={[scale, scale, 1]}
         >

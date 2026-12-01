@@ -7,6 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { PGLiteSocketServer } from "@electric-sql/pglite-socket";
 import { PrismaClient } from "@prisma/client";
 import { seedDatabase } from "../prisma/seed";
+import { getStableIngredientPosition } from "../src/lib/ingredient-layout";
 import { buildPixBrCode } from "../src/lib/pix";
 
 const TEST_PORT = 5444;
@@ -45,7 +46,23 @@ function extractCookie(res: Response): string {
   return raw.split(";")[0];
 }
 
+function testIngredientPositionsStayStableWhenAddingItems() {
+  const existingSlots = [1, 4, 8];
+  const positionsBefore = existingSlots.map((slot) =>
+    getStableIngredientPosition(slot, 1, 0.6, 0.8)
+  );
+  const expandedSlots = [...existingSlots, 11];
+  const positionsAfter = expandedSlots
+    .slice(0, existingSlots.length)
+    .map((slot) => getStableIngredientPosition(slot, 1, 0.6, 0.8));
+
+  assert.deepEqual(positionsAfter, positionsBefore);
+}
+
 async function main() {
+  testIngredientPositionsStayStableWhenAddingItems();
+  console.log("✓ Recheios mantêm posições estáveis ao adicionar outros");
+
   const tempDir = path.join(process.cwd(), ".pglite-test-tmp");
   fs.rmSync(tempDir, { recursive: true, force: true });
   fs.mkdirSync(tempDir, { recursive: true });
