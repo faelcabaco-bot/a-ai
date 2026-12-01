@@ -32,24 +32,13 @@ Não compartilhe valores dessas variáveis no GitHub ou em mensagens. Cadastre-a
 ## 4. Primeiro deploy e banco
 
 1. Importe o repositório na Vercel (**Add New... → Project**). Ela detectará Next.js e executará `npm run build`.
-2. Depois de criar o projeto e cadastrar as variáveis de ambiente, use as conexões Neon para aplicar o schema e fazer o seed uma única vez. Digite os valores nos prompts seguros do PowerShell; eles não devem ser enviados em mensagens nem salvos no Git:
+2. Depois de cadastrar as variáveis de ambiente, prepare o schema e os dados iniciais uma única vez. No terminal do VS Code aberto na pasta do projeto, rode:
 
 ```powershell
-$env:NODE_ENV = "production"
-function Read-SecretText($prompt) {
-  $secure = Read-Host $prompt -AsSecureString
-  $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
-  try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
-  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
-}
-$env:DATABASE_URL = Read-SecretText "Neon pooled connection string"
-$env:DIRECT_URL = Read-SecretText "Neon direct connection string"
-$env:SEED_ADMIN_EMAIL = Read-Host "E-mail do administrador"
-$env:SEED_ADMIN_PASSWORD = Read-SecretText "Senha forte do administrador (16+ caracteres)"
-npx prisma db push
-npm run db:seed
-Remove-Item Env:DATABASE_URL, Env:DIRECT_URL, Env:SEED_ADMIN_EMAIL, Env:SEED_ADMIN_PASSWORD, Env:NODE_ENV
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-production-db.ps1
 ```
+
+O script pede as URLs do Neon e a senha do administrador sem exibi-las enquanto você digita. Informe a conexão pooled para `DATABASE_URL` e a conexão direta (pooling desligado) para `DIRECT_URL`; o script valida essa diferença, executa `db:push` e só então roda o seed. Não envie nem salve esses valores no Git.
 
 O seed de produção exige credenciais privadas, cria apenas a conta do administrador, não inclui contas, avaliações nem despesas de demonstração e deixa a loja fechada. Depois do deploy, entre no painel com o administrador, confira produtos, preços, zonas, contatos e chave Pix, e só então abra a loja.
 
