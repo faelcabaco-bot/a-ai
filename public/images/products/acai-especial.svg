@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#240B47"/>
+      <stop offset="100%" stop-color="#4A148C"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#F43F5E" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#160829" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="400" height="300" rx="28" fill="url(#bg)"/>
+  <circle cx="200" cy="135" r="120" fill="url(#glow)"/>
+  <path d="M145 105 L255 105 L235 235 C233 246 222 252 200 252 C178 252 167 246 165 235 Z" fill="#FFFFFF" fill-opacity="0.18" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="3"/>
+  <path d="M153 125 L247 125 L231 232 C228 240 218 245 200 245 C182 245 172 240 169 232 Z" fill="#3B0764"/>
+  <ellipse cx="200" cy="118" rx="52" ry="18" fill="#581C87"/>
+  <path d="M168 112 Q200 72 232 112" fill="#4C1D95"/>
+  <circle cx="178" cy="106" r="11" fill="#EF4444"/>
+  <circle cx="222" cy="106" r="11" fill="#FDE68A"/>
+  <circle cx="200" cy="94" r="10" fill="#F43F5E"/>
+  <text x="200" y="60" text-anchor="middle" font-size="34">🍓</text>
+  <text x="200" y="276" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="18" fill="#FACC15">Açaí Especial Top</text>
+  <text x="200" y="292" text-anchor="middle" font-family="Arial, sans-serif" font-size="11" fill="#E9D5FF">Nutella, Morango & Ninho</text>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 180" width="200" height="180">
+  <defs>
+    <radialGradient id="ig" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#4C1D95" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#1E0B36" stop-opacity="0.95"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="180" rx="24" fill="#1E0B36"/>
+  <rect width="200" height="180" rx="24" fill="url(#ig)"/>
+  <ellipse cx="100" cy="108" rx="56" ry="38" fill="#4C1D95"/><path d="M58 96 Q100 45 142 96" fill="#7E22CE" opacity="0.5"/>
+  <text x="100" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-weight="bold" font-size="14" fill="#FFFFFF">Açaí Tradicional</text>
+</svg>

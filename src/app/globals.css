@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+:root {
+  --bg-deep: #140624;
+  --bg-card: #220b3d;
+  --purple-primary: #4a148c;
+  --purple-vibrant: #7e22ce;
+  --yellow-accent: #facc15;
+  --yellow-bright: #fde047;
+  --text-light: #faf7ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-deep);
+  color: var(--text-light);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+.glass-purple {
+  background: rgba(38, 13, 71, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(250, 204, 21, 0.16);
+}
+
+.glass-card {
+  background: linear-gradient(155deg, rgba(56, 20, 102, 0.78), rgba(24, 8, 46, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 20px 45px rgba(8, 2, 18, 0.45);
+}
+
+.glow-yellow {
+  box-shadow: 0 0 28px rgba(250, 204, 21, 0.32);
+}
+
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+.animate-float-slow {
+  animation: floatSlow 4.5s ease-in-out infinite;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #140624;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #5b21b6;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #facc15;
+}

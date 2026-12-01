@@ -1,0 +1,469 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ATTENDANT
+  PREPARER
+  DELIVERER
+  ADMIN
+}
+
+enum IngredientCategory {
+  BASE
+  FRUIT
+  TOPPING
+  SAUCE
+}
+
+enum DeliveryType {
+  DELIVERY
+  PICKUP
+}
+
+enum PaymentMethod {
+  PIX
+  CASH
+  CARD_ON_DELIVERY
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum OrderStatus {
+  RECEIVED
+  PAYMENT_PENDING
+  PAYMENT_CONFIRMED
+  ACCEPTED
+  PREPARING
+  READY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum StoreOperationStatus {
+  OPEN
+  CLOSED
+  PAUSED
+}
+
+enum CouponDiscountType {
+  PERCENT
+  FIXED
+}
+
+enum StockMovementType {
+  ENTRY
+  EXIT
+  LOSS
+  ADJUSTMENT
+  ORDER_CONSUMPTION
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  phone        String?
+  passwordHash String
+  role         UserRole @default(CUSTOMER)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  customerProfile   CustomerProfile?
+  staffProfile      StaffProfile?
+  addresses         Address[]
+  savedBuilds       SavedAcaiBuild[]
+  orders            Order[]               @relation("CustomerOrders")
+  attendantOrders   Order[]               @relation("AttendantOrders")
+  preparerOrders    Order[]               @relation("PreparerOrders")
+  delivererOrders   Order[]               @relation("DelivererOrders")
+  deliveries        Delivery[]
+  passwordResets    PasswordResetToken[]
+  reviews           Review[]
+  auditLogs         AdminAuditLog[]
+  stockMovements    StockMovement[]
+  expenses          Expense[]
+  orderStatusEvents OrderStatusHistory[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model CustomerProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  favoriteProductIds Json     @default("[]")
+  notes              String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model StaffProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  position    String
+  permissions Json     @default("{}")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DeliveryZone {
+  id               String   @id @default(cuid())
+  name             String
+  neighborhood     String   @unique
+  feeCents         Int
+  estimatedMinutes Int      @default(40)
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  addresses Address[]
+  orders    Order[]
+}
+
+model Address {
+  id             String   @id @default(cuid())
+  userId         String
+  label          String   @default("Casa")
+  street         String
+  number         String
+  complement     String?
+  neighborhood   String
+  reference      String?
+  city           String   @default("Itatiaia")
+  state          String   @default("RJ")
+  zipCode        String?
+  deliveryZoneId String?
+  isDefault      Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveryZone DeliveryZone? @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+}
+
+model Category {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  sortOrder   Int      @default(0)
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id                 String   @id @default(cuid())
+  categoryId         String
+  name               String
+  slug               String   @unique
+  description        String
+  priceCents         Int
+  promoPriceCents    Int?
+  imageUrl           String
+  ingredientsSummary String?
+  availableSizes     Json     @default("[]")
+  availableAddons    Json     @default("[]")
+  isFeatured         Boolean  @default(false)
+  isBestSeller       Boolean  @default(false)
+  isCombo            Boolean  @default(false)
+  isPromo            Boolean  @default(false)
+  active             Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  category   Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  orderItems OrderItem[]
+  stockItem  StockItem?
+}
+
+model CupSize {
+  id              String   @id @default(cuid())
+  name            String
+  volumeMl        Int      @unique
+  priceCents      Int
+  maxFruits       Int      @default(4)
+  maxToppings     Int      @default(5)
+  maxSauces       Int      @default(3)
+  cupHeight       Float    @default(1.8)
+  cupRadiusTop    Float    @default(0.75)
+  cupRadiusBottom Float    @default(0.5)
+  sortOrder       Int      @default(0)
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  savedBuilds SavedAcaiBuild[]
+}
+
+model Ingredient {
+  id                String             @id @default(cuid())
+  name              String
+  slug              String             @unique
+  category          IngredientCategory
+  priceCents        Int                @default(0)
+  imageUrl          String
+  modelType         String             @default("procedural")
+  modelUrl          String?
+  colorHex          String             @default("#581C87")
+  accentColorHex    String             @default("#FACC15")
+  textureType       String             @default("smooth")
+  maxQuantity       Int                @default(3)
+  allowedCupSizes   Json               @default("[]")
+  stockRequiredQty  Float              @default(30)
+  available         Boolean            @default(true)
+  active            Boolean            @default(true)
+  sortOrder         Int                @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  stockItem StockItem?
+}
+
+model SavedAcaiBuild {
+  id               String   @id @default(cuid())
+  userId           String
+  name             String
+  cupSizeId        String
+  baseIngredientId String
+  items            Json
+  drawingDataUrl   String?
+  drawingSauceId   String?
+  totalPriceCents  Int
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cupSize CupSize @relation(fields: [cupSizeId], references: [id], onDelete: Restrict)
+}
+
+model Coupon {
+  id            String             @id @default(cuid())
+  code          String             @unique
+  description   String?
+  discountType  CouponDiscountType
+  discountValue Int
+  minOrderCents Int                @default(0)
+  maxUses       Int?
+  usedCount     Int                @default(0)
+  expiresAt     DateTime?
+  active        Boolean            @default(true)
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+}
+
+model Order {
+  id                  String        @id @default(cuid())
+  code                String        @unique
+  userId              String?
+  customerName        String
+  customerPhone       String
+  deliveryType        DeliveryType  @default(DELIVERY)
+  addressSnapshot     Json?
+  deliveryZoneId      String?
+  deliveryFeeCents    Int           @default(0)
+  subtotalCents       Int
+  discountCents       Int           @default(0)
+  totalCents          Int
+  couponCode          String?
+  paymentMethod       PaymentMethod
+  paymentStatus       PaymentStatus @default(PENDING)
+  status              OrderStatus   @default(RECEIVED)
+  cancellationReason  String?
+  notes               String?
+  estimatedMinutes    Int           @default(40)
+  assignedAttendantId String?
+  assignedPreparerId  String?
+  assignedDelivererId String?
+  stockDeducted       Boolean       @default(false)
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  user              User?                @relation("CustomerOrders", fields: [userId], references: [id], onDelete: SetNull)
+  deliveryZone      DeliveryZone?        @relation(fields: [deliveryZoneId], references: [id], onDelete: SetNull)
+  assignedAttendant User?                @relation("AttendantOrders", fields: [assignedAttendantId], references: [id], onDelete: SetNull)
+  assignedPreparer  User?                @relation("PreparerOrders", fields: [assignedPreparerId], references: [id], onDelete: SetNull)
+  assignedDeliverer User?                @relation("DelivererOrders", fields: [assignedDelivererId], references: [id], onDelete: SetNull)
+  items             OrderItem[]
+  statusHistory     OrderStatusHistory[]
+  payments          Payment[]
+  delivery          Delivery?
+  stockMovements    StockMovement[]
+}
+
+model OrderItem {
+  id              String   @id @default(cuid())
+  orderId         String
+  productId       String?
+  productName     String
+  quantity        Int      @default(1)
+  unitPriceCents  Int
+  totalPriceCents Int
+  customBuild     Json?
+  notes           String?
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+}
+
+model OrderStatusHistory {
+  id        String      @id @default(cuid())
+  orderId   String
+  status    OrderStatus
+  note      String?
+  actorId   String?
+  createdAt DateTime    @default(now())
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  orderId        String
+  provider       String
+  externalId     String?       @unique
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
+  amountCents    Int
+  pixQrCode      String?
+  pixCopyPaste   String?
+  expiresAt      DateTime?
+  paidAt         DateTime?
+  rawPayload     Json?
+  idempotencyKey String        @unique
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+}
+
+model Delivery {
+  id           String    @id @default(cuid())
+  orderId      String    @unique
+  delivererId  String?
+  status       String    @default("PENDING")
+  dispatchedAt DateTime?
+  deliveredAt  DateTime?
+  trackingNote String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  deliverer User? @relation(fields: [delivererId], references: [id], onDelete: SetNull)
+}
+
+model StockItem {
+  id            String   @id @default(cuid())
+  ingredientId  String?  @unique
+  productId     String?  @unique
+  name          String
+  unit          String   @default("g")
+  currentQty    Float    @default(0)
+  minQty        Float    @default(200)
+  unitCostCents Int      @default(0)
+  updatedAt     DateTime @updatedAt
+
+  ingredient Ingredient?     @relation(fields: [ingredientId], references: [id], onDelete: Cascade)
+  product    Product?        @relation(fields: [productId], references: [id], onDelete: Cascade)
+  movements  StockMovement[]
+}
+
+model StockMovement {
+  id               String            @id @default(cuid())
+  stockItemId      String
+  type             StockMovementType
+  quantity         Float
+  reason           String?
+  referenceOrderId String?
+  actorId          String?
+  createdAt        DateTime          @default(now())
+
+  stockItem      StockItem @relation(fields: [stockItemId], references: [id], onDelete: Cascade)
+  referenceOrder Order?    @relation(fields: [referenceOrderId], references: [id], onDelete: SetNull)
+  actor          User?     @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  title       String
+  category    String
+  amountCents Int
+  incurredAt  DateTime @default(now())
+  notes       String?
+  actorId     String?
+  createdAt   DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model StoreSettings {
+  id                     String               @id @default("default")
+  storeName              String               @default("Top Açaíteria")
+  logoUrl                String               @default("/images/logo-top.png")
+  phone                  String               @default("(24) 99999-0000")
+  whatsapp               String               @default("5524999990000")
+  instagram              String               @default("@topacaiteriaoficial")
+  address                String               @default("Praça da Emancipação, 120C, Campo Alegre, Itatiaia - RJ")
+  openingHours           String               @default("Terça-feira a domingo, das 15h30 às 22h")
+  storeStatus            StoreOperationStatus @default(OPEN)
+  defaultDeliveryFeeCents Int                 @default(600)
+  minOrderCents          Int                  @default(1500)
+  pixKey                 String               @default("contato@topacaiteria.com.br")
+  pixKeyType             String               @default("EMAIL")
+  paymentMethodsEnabled  Json                 @default("{\"PIX\":true,\"CASH\":true,\"CARD_ON_DELIVERY\":true}")
+  updatedAt              DateTime             @updatedAt
+}
+
+model Review {
+  id         String   @id @default(cuid())
+  userId     String?
+  authorName String
+  rating     Int      @default(5)
+  comment    String
+  featured   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
