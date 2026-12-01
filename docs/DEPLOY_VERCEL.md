@@ -21,29 +21,34 @@ Em **Project Settings → Environment Variables**, configure para **Production**
 | `DATABASE_URL` | Conexão pooled do Neon para a aplicação |
 | `DIRECT_URL` | Conexão direta do Neon para comandos Prisma |
 | `AUTH_SECRET` | Segredo aleatório forte com 32+ caracteres |
-| `SEED_ADMIN_EMAIL` | E-mail privado para a conta inicial do administrador |
-| `SEED_ADMIN_PASSWORD` | Senha privada com pelo menos 16 caracteres |
 | `NEXT_PUBLIC_APP_URL` | URL final da loja, por exemplo `https://top-acaiteria.vercel.app` |
 | `PIX_WEBHOOK_SECRET` | Segredo HMAC para confirmação Pix por webhook |
 | `BLOB_READ_WRITE_TOKEN` | Opcional: token do Vercel Blob para uploads |
 | `MERCADOPAGO_ACCESS_TOKEN` | Opcional: habilita cobrança Pix dinâmica pelo Mercado Pago |
 | `MERCADOPAGO_WEBHOOK_SECRET` | Opcional: segredo de webhook do Mercado Pago |
 
-Não compartilhe valores dessas variáveis no GitHub ou em mensagens. Cadastre-as no painel da Vercel. Para o primeiro acesso, crie as credenciais do administrador fora do repositório.
+Não compartilhe valores dessas variáveis no GitHub ou em mensagens. Cadastre-as no painel da Vercel. `SEED_ADMIN_EMAIL` e `SEED_ADMIN_PASSWORD` não devem ser adicionadas à Vercel: são usadas somente localmente ao criar a conta inicial do administrador.
 
 ## 4. Primeiro deploy e banco
 
 1. Importe o repositório na Vercel (**Add New... → Project**). Ela detectará Next.js e executará `npm run build`.
-2. Depois de criar o projeto e cadastrar as variáveis de ambiente, use a conexão Neon para aplicar o schema e fazer o seed uma única vez. No PowerShell, defina as variáveis apenas para a sessão:
+2. Depois de criar o projeto e cadastrar as variáveis de ambiente, use as conexões Neon para aplicar o schema e fazer o seed uma única vez. Digite os valores nos prompts seguros do PowerShell; eles não devem ser enviados em mensagens nem salvos no Git:
 
 ```powershell
 $env:NODE_ENV = "production"
-$env:DATABASE_URL = "CONEXAO_POOLED_DO_NEON"
-$env:DIRECT_URL = "CONEXAO_DIRETA_DO_NEON"
-$env:SEED_ADMIN_EMAIL = "SEU_EMAIL_ADMIN"
-$env:SEED_ADMIN_PASSWORD = "SENHA_FORTE_COM_16_CARACTERES_OU_MAIS"
+function Read-SecretText($prompt) {
+  $secure = Read-Host $prompt -AsSecureString
+  $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+  try { [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer) }
+  finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($pointer) }
+}
+$env:DATABASE_URL = Read-SecretText "Neon pooled connection string"
+$env:DIRECT_URL = Read-SecretText "Neon direct connection string"
+$env:SEED_ADMIN_EMAIL = Read-Host "E-mail do administrador"
+$env:SEED_ADMIN_PASSWORD = Read-SecretText "Senha forte do administrador (16+ caracteres)"
 npx prisma db push
 npm run db:seed
+Remove-Item Env:DATABASE_URL, Env:DIRECT_URL, Env:SEED_ADMIN_EMAIL, Env:SEED_ADMIN_PASSWORD, Env:NODE_ENV
 ```
 
 O seed de produção exige credenciais privadas, cria apenas a conta do administrador, não inclui contas, avaliações nem despesas de demonstração e deixa a loja fechada. Depois do deploy, entre no painel com o administrador, confira produtos, preços, zonas, contatos e chave Pix, e só então abra a loja.
